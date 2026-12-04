@@ -1,9 +1,36 @@
-/* Custom styles for Smart Expense Splitter */
+/* UPI Payments palette (Paytm / PayPal / GPay inspired) */
+
+body {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-variant-numeric: tabular-nums;
+  background-color: #eef2f8;
+  color: #0f172a;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 {
+  letter-spacing: -0.02em;
+}
 
 .bento-card {
   background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 1rem;
+  border: 1px solid #dbe3ef;
+  border-radius: 1.125rem;
   padding: 1.5rem;
-  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+  box-shadow: 0 2px 8px -2px rgba(11, 59, 140, 0.06);
+}
+
+.inner-tile {
+  background-color: #f4f7fc;
+  border: 1px solid #e1e8f5;
+  border-radius: 0.75rem;
+}
+
+.btn-upi {
+  background-color: #0b3b8c;
+  color: #ffffff;
+}
+
+.btn-upi:hover {
+  background-color: #082d6b;
 }

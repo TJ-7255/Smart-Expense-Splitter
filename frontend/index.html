@@ -8,26 +8,26 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/frontend/styles.css" />
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen">
+<body class="text-slate-900 min-h-screen">
   <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
     <!-- Header -->
-    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200/80">
+    <header class="bento-card !py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">💸 Smart Expense Splitter</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-[#0b3b8c]">💸 Smart Expense Splitter</h1>
         <p class="text-sm text-slate-500 mt-0.5">Track group expenses and settle up with UPI</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5">
         <form action="/sample" method="post">
           <button type="submit"
-            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+            class="px-4 py-2 rounded-xl btn-upi text-sm font-medium shadow-sm transition cursor-pointer">
             Load Sample Trip
           </button>
         </form>
         <form id="reset-form" action="/reset" method="post">
           <button type="submit"
-            class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-sm font-medium shadow-sm transition cursor-pointer">
+            class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-sm font-medium transition cursor-pointer">
             Reset All
           </button>
         </form>
@@ -76,17 +76,17 @@
       <section class="md:flex-1 bento-card flex flex-col justify-between">
         <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Trip Summary</h2>
         <div class="grid grid-cols-3 gap-3 text-center">
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="p-3 inner-tile">
             <div class="text-lg font-bold text-slate-900">{{ totalSpendFormatted }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Total Spend</div>
+            <div class="text-[11px] font-medium text-slate-500 mt-0.5">Total Spend</div>
           </div>
-          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="p-3 inner-tile">
             <div class="text-lg font-bold text-slate-900">{{ expenseCount }}</div>
-            <div class="text-[11px] text-slate-500 mt-0.5">Expenses</div>
+            <div class="text-[11px] font-medium text-slate-500 mt-0.5">Expenses</div>
           </div>
-          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
-            <div class="text-lg font-bold text-indigo-700">{{ settlements|length }}</div>
-            <div class="text-[11px] text-indigo-600 mt-0.5">To Settle</div>
+          <div class="p-3 rounded-xl bg-[#e6f7fd] border border-[#bae6fd]">
+            <div class="text-lg font-bold text-[#0b3b8c]">{{ settlements|length }}</div>
+            <div class="text-[11px] font-medium text-[#0284c7] mt-0.5">To Settle</div>
           </div>
         </div>
       </section>
@@ -103,9 +103,9 @@
 
         <form action="/members" method="post" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
           <input type="text" name="name" required placeholder="Name (e.g. Rohan)"
-            class="min-w-0 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="min-w-0 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <input type="text" name="upi_id" placeholder="UPI ID (optional)"
-            class="min-w-0 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            class="min-w-0 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
           <button type="submit"
             class="shrink-0 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition cursor-pointer">
             Add
@@ -147,20 +147,20 @@
               <div>
                 <label class="block text-xs font-medium text-slate-600 mb-1">Description</label>
                 <input type="text" name="description" required placeholder="e.g. Hostel Mess / Cab / Dinner"
-                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
               </div>
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">Amount (₹)</label>
                   <input id="expense-amount" type="number" name="amount" step="0.01" min="0.01" required placeholder="100.00"
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500" />
                 </div>
 
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">Paid By</label>
                   <select name="paid_by" required
-                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
                     {% for m in members %}
                     <option value="{{ m.id }}">{{ m.name }}</option>
                     {% endfor %}
@@ -188,7 +188,7 @@
                   <div class="flex items-center justify-between mb-1.5">
                     <span class="text-xs text-slate-500">Split Among</span>
                     <div class="flex gap-2 text-xs">
-                      <button type="button" id="btn-split-all" class="text-indigo-600 hover:underline cursor-pointer">All</button>
+                      <button type="button" id="btn-split-all" class="text-sky-600 hover:underline cursor-pointer">All</button>
                       <button type="button" id="btn-split-none" class="text-slate-400 hover:underline cursor-pointer">None</button>
                     </div>
                   </div>
@@ -196,7 +196,7 @@
                     {% for m in members %}
                     <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm cursor-pointer">
                       <input type="checkbox" name="split_among" value="{{ m.id }}" checked
-                        class="split-checkbox rounded text-indigo-600 focus:ring-indigo-500" />
+                        class="split-checkbox rounded text-sky-600 focus:ring-sky-500" />
                       <span class="truncate">{{ m.name }}</span>
                     </label>
                     {% endfor %}
@@ -215,7 +215,7 @@
                       <div class="flex items-center gap-1 shrink-0">
                         <span class="text-xs text-slate-400">₹</span>
                         <input type="number" name="custom_share_{{ m.id }}" step="0.01" min="0" placeholder="0.00"
-                          class="manual-share-input w-24 px-2 py-1 rounded border border-slate-300 bg-white text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                          class="manual-share-input w-24 px-2 py-1 rounded border border-slate-300 bg-white text-sm text-right focus:outline-none focus:ring-2 focus:ring-sky-500" />
                       </div>
                     </div>
                     {% endfor %}
@@ -224,7 +224,7 @@
               </div>
 
               <button type="submit"
-                class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
                 Log Expense
               </button>
             </form>
@@ -243,7 +243,7 @@
             <h2 class="text-base font-semibold text-slate-900">Settlements</h2>
             <p class="text-xs text-slate-500">Who pays whom</p>
           </div>
-          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-blue-800">
             {{ settlements|length }} payment{{ '' if settlements|length == 1 else 's' }}
           </span>
         </div>
@@ -251,35 +251,35 @@
         {% if settlements %}
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
           {% for s in settlements %}
-          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70 flex flex-col justify-between gap-3">
+          <div class="rounded-xl p-4 inner-tile flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between gap-2">
                 <div class="text-sm font-semibold text-slate-900">
                   {{ s.fromMember.name }} <span class="text-slate-400 mx-1">→</span> {{ s.toMember.name }}
                 </div>
-                <span class="text-base font-bold text-indigo-700">{{ s.formatted }}</span>
+                <span class="text-base font-bold text-blue-900">{{ s.formatted }}</span>
               </div>
               {% if s.toMember.upiId %}
               <p class="text-xs text-slate-500 mt-0.5">UPI: {{ s.toMember.upiId }}</p>
               {% else %}
-              <p class="text-xs text-amber-600 mt-0.5">Add {{ s.toMember.name }}'s UPI ID to enable QR</p>
+              <p class="text-xs text-amber-700 mt-0.5">Add {{ s.toMember.name }}'s UPI ID to enable QR</p>
               {% endif %}
             </div>
 
             {% if s.qrDataUri %}
-            <div class="flex justify-center bg-white p-2.5 rounded-lg border border-slate-200">
+            <div class="flex justify-center bg-white p-2.5 rounded-lg border border-slate-200/90">
               <img src="{{ s.qrDataUri }}" alt="UPI QR for {{ s.toMember.name }}" class="w-36 h-36 object-contain" />
             </div>
             {% endif %}
 
-            <div class="flex flex-wrap items-center gap-2 pt-1">
+            <div class="flex flex-wrap items-center gap-2 pt-2.5 border-t border-slate-200/80">
               {% if s.upiLink %}
               <a href="{{ s.upiLink }}"
-                class="flex-1 text-center px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">
+                class="flex-1 text-center px-3 py-1.5 rounded-lg bg-blue-800 hover:bg-blue-900 text-white text-xs font-medium transition">
                 Pay via UPI
               </a>
               <button type="button" data-upi="{{ s.upiLink }}"
-                class="copy-upi-btn px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-medium transition cursor-pointer">
+                class="copy-upi-btn px-2.5 py-1.5 rounded-lg bg-[#faf9f6] hover:bg-white border border-slate-300 text-slate-700 text-xs font-medium transition cursor-pointer">
                 Copy Link
               </button>
               {% endif %}
@@ -289,7 +289,7 @@
                 <input type="hidden" name="to_id" value="{{ s.toMember.id }}" />
                 <input type="hidden" name="amount_paise" value="{{ s.amountPaise }}" />
                 <button type="submit"
-                  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition cursor-pointer">
+                  class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium transition cursor-pointer">
                   Mark Settled
                 </button>
               </form>
@@ -347,7 +347,7 @@
                   Settlement
                 </span>
                 {% elif e.isManual %}
-                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-sky-50 text-blue-800 border border-sky-200">
                   Manual
                 </span>
                 {% endif %}

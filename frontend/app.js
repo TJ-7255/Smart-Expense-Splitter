@@ -78,8 +78,8 @@ function initSpendingChart() {
       datasets: [{
         data: valuesPaise,
         backgroundColor: [
-          '#4f46e5', '#0ea5e9', '#10b981', '#f59e0b',
-          '#ec4899', '#8b5cf6', '#14b8a6', '#f97316',
+          '#0b3b8c', '#00baf2', '#00a86b', '#5f259f',
+          '#f59e0b', '#2563eb', '#14b8a6', '#e11d48',
         ],
         borderWidth: 2,
         borderColor: '#ffffff',
