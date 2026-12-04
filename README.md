@@ -5,16 +5,17 @@ A lightweight FastAPI web application for splitting group expenses in `₹`, cal
 ## Features
 
 - **Exact Integer-Paise Accounting**: Converts all `₹` amounts to integer paise (`amountPaise`) using `Decimal` to avoid floating-point rounding drift.
-- **Fair Uneven Splits**: Distributes remainder paise deterministically (e.g., `₹100.00 / 3` splits as `₹33.34 + ₹33.33 + ₹33.33`) so total debits always equal the expense amount.
+- **Equal & Manual Splits**: Supports equal splitting with fair 1-paise remainder distribution (e.g., `₹100.00 / 3` → `₹33.34 + ₹33.33 + ₹33.33`) as well as manual/unequal `₹` splits.
 - **Debt Simplification**: Uses a greedy min-cash-flow algorithm (`settleDebts`) to match the largest debtor with the largest creditor, reducing settlements to at most $N - 1$ payments.
 - **UPI Deep Links & QR Codes**: Generates `upi://pay` links and PNG QR codes for every settlement when the recipient has a UPI ID.
+- **Spending Breakdown Chart**: Interactive Chart.js doughnut chart showing each expense's share of total trip spend.
 - **Sample Trip & Reset**: One-click preset data for quick testing, plus JSON persistence (`data.json`).
 
 ## Tech Stack
 
 - **Backend**: Python, FastAPI, Uvicorn, Jinja2
 - **QR Generation**: `qrcode[pil]`
-- **Frontend**: HTML, Tailwind CSS, vanilla JavaScript
+- **Frontend**: HTML, Tailwind CSS, Chart.js, vanilla JavaScript
 
 ## Getting Started
 
@@ -36,7 +37,7 @@ python3 -m unittest test_splitter.py -v
 ## How It Works
 
 1. **Money Representation**: Inputs are parsed with `decimal.Decimal` and stored as integer paise (`₹125.50` → `12550`). Division by `100` is performed only when formatting `₹` strings for display.
-2. **Net Balances & Settlement**: `settleDebts(members, expenses)` computes each member's net balance (`paid - owed`), separates creditors and debtors into max-heaps, and repeatedly settles `min(debt, credit)` between the largest debtor and largest creditor.
+2. **Net Balances & Settlement**: `settleDebts(members, expenses)` computes each member's net balance (`paid - owed`), separates debtors and creditors into sorted lists, and repeatedly settles `min(debt, credit)` between the largest debtor and largest creditor.
 3. **UPI Integration**: Each settlement card builds a `upi://pay?pa=<upi_id>&pn=<name>&am=<amount>&cu=INR&tn=<note>` URI and encodes it as a base64 PNG QR code.
 
 ## Project Structure
