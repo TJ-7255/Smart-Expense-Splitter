@@ -1,10 +1,7 @@
-"""FastAPI application for Smart Expense Splitter."""
-
-from __future__ import annotations
+"""FastAPI web server for Smart Expense Splitter."""
 
 import uuid
 from pathlib import Path
-from typing import Any
 from urllib.parse import quote
 
 from fastapi import FastAPI, Form, Request
@@ -22,235 +19,229 @@ from splitter import (
     settleDebts,
 )
 
-app = FastAPI(title="Smart Expense Splitter", version="1.0.0")
+app = FastAPI(title="Smart Expense Splitter")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
 
-def _redirect_home(error: str | None = None) -> RedirectResponse:
+def go_home(error: str = None) -> RedirectResponse:
     url = f"/?error={quote(error)}" if error else "/"
     return RedirectResponse(url=url, status_code=303)
 
 
-def _build_view_context(state: dict[str, Any]) -> dict[str, Any]:
+@app.get("/", response_class=HTMLResponse)
+def index(request: Request, error: str = None):
+    state = load_state()
     members = state["members"]
     expenses = state["expenses"]
-    member_map = {m["id"]: m for m in members}
+    by_id = {m["id"]: m for m in members}
 
     balances_paise, raw_settlements = settleDebts(members, expenses)
 
-    balance_pills = []
+    # Format net balance pills
+    balances = []
     for m in members:
         bal = balances_paise.get(m["id"], 0)
         tone = "positive" if bal > 0 else ("negative" if bal < 0 else "neutral")
-        balance_pills.append(
-            {
-                "member": m,
-                "netPaise": bal,
-                "formatted": format_rupees(bal, signed=True),
-                "tone": tone,
-            }
-        )
+        balances.append({
+            "member": m,
+            "netPaise": bal,
+            "formatted": format_rupees(bal, signed=True),
+            "tone": tone,
+        })
 
-    settlement_cards = []
+    # Build settlement cards with UPI links and QR codes
+    settlements = []
     for s in raw_settlements:
-        debtor = member_map[s["from"]]
-        creditor = member_map[s["to"]]
-        amount_paise = s["amountPaise"]
-        creditor_upi = creditor.get("upiId", "").strip()
-        upi_link = (
-            build_upi_link(
-                creditor_name=creditor["name"],
-                creditor_upi=creditor_upi,
-                amount_paise=amount_paise,
-                note=f"Settle up: {debtor['name']} to {creditor['name']}",
-            )
-            if creditor_upi
-            else None
-        )
-        qr_uri = generate_qr_data_uri(upi_link) if upi_link else None
-        settlement_cards.append(
-            {
-                "fromMember": debtor,
-                "toMember": creditor,
-                "amountPaise": amount_paise,
-                "formatted": format_rupees(amount_paise),
-                "upiLink": upi_link,
-                "qrDataUri": qr_uri,
-            }
-        )
+        debtor = by_id[s["from"]]
+        creditor = by_id[s["to"]]
+        amount = s["amountPaise"]
+        upi_id = creditor.get("upiId", "").strip()
+        upi_link = build_upi_link(creditor["name"], upi_id, amount, f"{debtor['name']} to {creditor['name']}") if upi_id else None
+        settlements.append({
+            "fromMember": debtor,
+            "toMember": creditor,
+            "amountPaise": amount,
+            "formatted": format_rupees(amount),
+            "upiLink": upi_link,
+            "qrDataUri": generate_qr_data_uri(upi_link) if upi_link else None,
+        })
 
+    # Format expense log & doughnut chart data
     expense_rows = []
-    total_spend_paise = 0
+    total_spend = 0
+    chart_labels = []
+    chart_values = []
     for exp in reversed(expenses):
-        if not exp.get("isSettlement", False):
-            total_spend_paise += int(exp.get("amountPaise", 0))
-        payer_name = member_map.get(exp["paidBy"], {}).get("name", "Unknown")
-        split_names = [
-            member_map[pid]["name"] for pid in exp.get("splitAmong", []) if pid in member_map
-        ]
-        expense_rows.append(
-            {
-                "id": exp["id"],
-                "description": exp["description"],
-                "formatted": format_rupees(int(exp["amountPaise"])),
-                "paidByName": payer_name,
-                "splitNames": split_names,
-                "isSettlement": exp.get("isSettlement", False),
-            }
-        )
+        amt = int(exp.get("amountPaise", 0))
+        if not exp.get("isSettlement"):
+            total_spend += amt
+            chart_labels.append(exp["description"])
+            chart_values.append(amt)
 
-    return {
-        "members": members,
-        "expenses": expense_rows,
-        "balances": balance_pills,
-        "settlements": settlement_cards,
-        "totalSpendFormatted": format_rupees(total_spend_paise),
-        "expenseCount": sum(1 for e in expenses if not e.get("isSettlement", False)),
-    }
+        custom = exp.get("customSharesPaise")
+        breakdown = []
+        if isinstance(custom, dict):
+            breakdown = [f"{by_id[pid]['name']}: {format_rupees(int(sh))}" for pid, sh in custom.items() if pid in by_id and int(sh) > 0]
 
+        expense_rows.append({
+            "id": exp["id"],
+            "description": exp["description"],
+            "formatted": format_rupees(amt),
+            "paidByName": by_id.get(exp["paidBy"], {}).get("name", "Unknown"),
+            "splitNames": [by_id[pid]["name"] for pid in exp.get("splitAmong", []) if pid in by_id],
+            "isSettlement": exp.get("isSettlement", False),
+            "isManual": bool(breakdown),
+            "manualBreakdown": breakdown,
+        })
 
-@app.get("/", response_class=HTMLResponse)
-def index(request: Request, error: str | None = None) -> HTMLResponse:
-    state = load_state()
-    ctx = _build_view_context(state)
-    ctx["error"] = error
-    return templates.TemplateResponse(request=request, name="index.html", context=ctx)
-
-
-@app.get("/api/summary")
-def api_summary() -> dict[str, Any]:
-    """JSON summary of members, net balances (in paise), and simplified settlements."""
-    state = load_state()
-    balances, settlements = settleDebts(state["members"], state["expenses"])
-    return {
-        "members": state["members"],
-        "balancesPaise": balances,
-        "settlements": settlements,
-    }
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={
+            "members": members,
+            "expenses": expense_rows,
+            "balances": balances,
+            "settlements": settlements,
+            "totalSpendFormatted": format_rupees(total_spend),
+            "expenseCount": len(chart_labels),
+            "chartLabels": chart_labels,
+            "chartValuesPaise": chart_values,
+            "error": error,
+        },
+    )
 
 
 @app.post("/members")
-def add_member(name: str = Form(...), upi_id: str = Form("")) -> RedirectResponse:
-    clean_name = name.strip()
-    if not clean_name:
-        return _redirect_home("Member name cannot be empty.")
+def add_member(name: str = Form(...), upi_id: str = Form("")):
+    clean = name.strip()
+    if not clean:
+        return go_home("Member name cannot be empty.")
 
     state = load_state()
-    if any(m["name"].lower() == clean_name.lower() for m in state["members"]):
-        return _redirect_home(f"Member '{clean_name}' already exists.")
+    if any(m["name"].lower() == clean.lower() for m in state["members"]):
+        return go_home(f"Member '{clean}' already exists.")
 
-    state["members"].append(
-        {
-            "id": uuid.uuid4().hex[:8],
-            "name": clean_name,
-            "upiId": upi_id.strip(),
-        }
-    )
+    state["members"].append({"id": uuid.uuid4().hex[:8], "name": clean, "upiId": upi_id.strip()})
     save_state(state)
-    return _redirect_home()
+    return go_home()
 
 
 @app.post("/members/{member_id}/delete")
-def delete_member(member_id: str) -> RedirectResponse:
+def delete_member(member_id: str):
     state = load_state()
     state["members"] = [m for m in state["members"] if m["id"] != member_id]
-    cleaned_expenses = []
+
+    kept_expenses = []
     for exp in state["expenses"]:
-        if exp["paidBy"] == member_id:
+        if exp["paidBy"] == member_id or member_id in exp.get("customSharesPaise", {}):
             continue
-        remaining_split = [pid for pid in exp.get("splitAmong", []) if pid != member_id]
-        if remaining_split:
-            exp["splitAmong"] = remaining_split
-            cleaned_expenses.append(exp)
-    state["expenses"] = cleaned_expenses
+        exp["splitAmong"] = [pid for pid in exp.get("splitAmong", []) if pid != member_id]
+        if exp["splitAmong"]:
+            kept_expenses.append(exp)
+
+    state["expenses"] = kept_expenses
     save_state(state)
-    return _redirect_home()
+    return go_home()
 
 
 @app.post("/expenses")
-def add_expense(
-    description: str = Form(...),
-    amount: str = Form(...),
-    paid_by: str = Form(...),
-    split_among: list[str] = Form(default=[]),
-) -> RedirectResponse:
-    clean_desc = description.strip()
-    if not clean_desc:
-        return _redirect_home("Expense description is required.")
+async def add_expense(request: Request):
+    form = await request.form()
+    desc = str(form.get("description", "")).strip()
+    if not desc:
+        return go_home("Expense description is required.")
 
     try:
-        amount_paise = rupees_to_paise(amount)
+        amount = rupees_to_paise(str(form.get("amount", "")))
     except ValueError as exc:
-        return _redirect_home(str(exc))
+        return go_home(str(exc))
 
     state = load_state()
     valid_ids = {m["id"] for m in state["members"]}
+    paid_by = str(form.get("paid_by", ""))
     if paid_by not in valid_ids:
-        return _redirect_home("Select a valid payer.")
+        return go_home("Select a valid payer.")
 
-    participants = [pid for pid in split_among if pid in valid_ids]
-    if not participants:
-        return _redirect_home("Select at least one member to split the expense.")
+    mode = str(form.get("split_mode", "equal"))
+    if mode == "manual":
+        shares = {}
+        for m in state["members"]:
+            try:
+                share = rupees_to_paise(str(form.get(f"custom_share_{m['id']}", "")), allow_zero=True)
+            except ValueError as exc:
+                return go_home(f"{m['name']}: {exc}")
+            if share > 0:
+                shares[m["id"]] = share
 
-    state["expenses"].append(
-        {
+        if not shares:
+            return go_home("Enter at least one share.")
+        if sum(shares.values()) != amount:
+            return go_home(f"Manual split ({format_rupees(sum(shares.values()))}) must equal {format_rupees(amount)}.")
+
+        state["expenses"].append({
             "id": uuid.uuid4().hex[:8],
-            "description": clean_desc,
-            "amountPaise": amount_paise,
+            "description": desc,
+            "amountPaise": amount,
             "paidBy": paid_by,
-            "splitAmong": participants,
+            "splitAmong": list(shares.keys()),
+            "customSharesPaise": shares,
             "isSettlement": False,
-        }
-    )
+        })
+    else:
+        people = [str(x) for x in form.getlist("split_among") if str(x) in valid_ids]
+        if not people:
+            return go_home("Select at least one member to split with.")
+
+        state["expenses"].append({
+            "id": uuid.uuid4().hex[:8],
+            "description": desc,
+            "amountPaise": amount,
+            "paidBy": paid_by,
+            "splitAmong": people,
+            "isSettlement": False,
+        })
+
     save_state(state)
-    return _redirect_home()
+    return go_home()
 
 
 @app.post("/expenses/{expense_id}/delete")
-def delete_expense(expense_id: str) -> RedirectResponse:
+def delete_expense(expense_id: str):
     state = load_state()
     state["expenses"] = [e for e in state["expenses"] if e["id"] != expense_id]
     save_state(state)
-    return _redirect_home()
+    return go_home()
 
 
 @app.post("/settle")
-def mark_settled(
-    from_id: str = Form(...),
-    to_id: str = Form(...),
-    amount_paise: int = Form(...),
-) -> RedirectResponse:
+def mark_settled(from_id: str = Form(...), to_id: str = Form(...), amount_paise: int = Form(...)):
     if amount_paise <= 0 or from_id == to_id:
-        return _redirect_home("Invalid settlement.")
+        return go_home("Invalid settlement.")
 
     state = load_state()
-    member_map = {m["id"]: m for m in state["members"]}
-    if from_id not in member_map or to_id not in member_map:
-        return _redirect_home("Member not found for settlement.")
+    by_id = {m["id"]: m for m in state["members"]}
+    if from_id not in by_id or to_id not in by_id:
+        return go_home("Member not found.")
 
-    from_name = member_map[from_id]["name"]
-    to_name = member_map[to_id]["name"]
-    state["expenses"].append(
-        {
-            "id": uuid.uuid4().hex[:8],
-            "description": f"Settled: {from_name} → {to_name}",
-            "amountPaise": int(amount_paise),
-            "paidBy": from_id,
-            "splitAmong": [to_id],
-            "isSettlement": True,
-        }
-    )
+    state["expenses"].append({
+        "id": uuid.uuid4().hex[:8],
+        "description": f"Settled: {by_id[from_id]['name']} → {by_id[to_id]['name']}",
+        "amountPaise": int(amount_paise),
+        "paidBy": from_id,
+        "splitAmong": [to_id],
+        "isSettlement": True,
+    })
     save_state(state)
-    return _redirect_home()
+    return go_home()
 
 
 @app.post("/sample")
-def load_sample() -> RedirectResponse:
+def load_sample():
     save_state(get_sample_trip())
-    return _redirect_home()
+    return go_home()
 
 
 @app.post("/reset")
-def reset_all() -> RedirectResponse:
+def reset_all():
     save_state({"members": [], "expenses": []})
-    return _redirect_home()
+    return go_home()

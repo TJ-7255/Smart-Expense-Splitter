@@ -77,6 +77,29 @@ class TestSplitterEngine(unittest.TestCase):
             settled[s["to"]] -= s["amountPaise"]
         self.assertTrue(all(v == 0 for v in settled.values()))
 
+    def test_manual_unequal_split(self) -> None:
+        members = [
+            {"id": "a", "name": "Aarav", "upiId": "a@okaxis"},
+            {"id": "b", "name": "Diya", "upiId": "b@okaxis"},
+            {"id": "c", "name": "Kabir", "upiId": "c@okaxis"},
+        ]
+        expenses = [
+            {
+                "id": "e1",
+                "description": "Custom Dinner",
+                "amountPaise": 10000,  # ₹100.00
+                "paidBy": "a",
+                "splitAmong": ["a", "b", "c"],
+                "customSharesPaise": {"a": 2000, "b": 5000, "c": 3000},
+            }
+        ]
+        balances, settlements = settleDebts(members, expenses)
+        self.assertEqual(sum(balances.values()), 0)
+        self.assertEqual(balances["a"], 8000)
+        self.assertEqual(balances["b"], -5000)
+        self.assertEqual(balances["c"], -3000)
+        self.assertEqual(sum(s["amountPaise"] for s in settlements), 8000)
+
     def test_build_upi_link(self) -> None:
         link = build_upi_link("Aarav", "aarav@okaxis", 3334, note="Chai split")
         self.assertTrue(link.startswith("upi://pay?"))
