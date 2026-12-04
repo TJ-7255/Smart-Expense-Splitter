@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Expense Splitter (₹)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/frontend/styles.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <div class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-slate-200/80">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">💸 Smart Expense Splitter</h1>
+        <p class="text-sm text-slate-500 mt-0.5">Track group expenses and settle up with UPI</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <form action="/sample" method="post">
+          <button type="submit"
+            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition cursor-pointer">
+            Load Sample Trip
+          </button>
+        </form>
+        <form id="reset-form" action="/reset" method="post">
+          <button type="submit"
+            class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-sm font-medium shadow-sm transition cursor-pointer">
+            Reset All
+          </button>
+        </form>
+      </div>
+    </header>
+
+    {% if error %}
+    <div class="mt-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center justify-between">
+      <span>{{ error }}</span>
+      <a href="/" class="text-xs font-semibold underline ml-4">Dismiss</a>
+    </div>
+    {% endif %}
+
+    <!-- Bento Grid -->
+    <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-5">
+
+      <!-- Net Balances -->
+      <section class="md:col-span-8 bento-card flex flex-col justify-between">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Net Balances</h2>
+          {% if balances %}
+          <div class="flex flex-wrap gap-2.5">
+            {% for b in balances %}
+            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-sm font-medium border
+              {% if b.tone == 'positive' %}
+                bg-emerald-50 text-emerald-800 border-emerald-200
+              {% elif b.tone == 'negative' %}
+                bg-rose-50 text-rose-800 border-rose-200
+              {% else %}
+                bg-slate-100 text-slate-600 border-slate-200
+              {% endif %}">
+              <span>{{ b.member.name }}</span>
+              <span class="font-bold">{{ b.formatted }}</span>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="text-sm text-slate-400">Add members or click <strong>Load Sample Trip</strong> to see net balances.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Trip Summary -->
+      <section class="md:col-span-4 bento-card flex flex-col justify-between">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Trip Summary</h2>
+        <div class="grid grid-cols-3 gap-3 text-center">
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-lg font-bold text-slate-900">{{ totalSpendFormatted }}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Total Spend</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-lg font-bold text-slate-900">{{ expenseCount }}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Expenses</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-100">
+            <div class="text-lg font-bold text-indigo-700">{{ settlements|length }}</div>
+            <div class="text-[11px] text-indigo-600 mt-0.5">To Settle</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Members -->
+      <section class="md:col-span-5 bento-card">
+        <h2 class="text-base font-semibold text-slate-900 mb-3">Members</h2>
+
+        <form action="/members" method="post" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+          <input type="text" name="name" required placeholder="Name (e.g. Rohan)"
+            class="min-w-0 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <input type="text" name="upi_id" placeholder="UPI ID (optional)"
+            class="min-w-0 w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button type="submit"
+            class="shrink-0 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition cursor-pointer">
+            Add
+          </button>
+        </form>
+
+        {% if members %}
+        <ul class="mt-4 divide-y divide-slate-100">
+          {% for m in members %}
+          <li class="py-2.5 flex items-center justify-between gap-2 text-sm">
+            <div>
+              <span class="font-medium text-slate-800">{{ m.name }}</span>
+              {% if m.upiId %}
+              <span class="ml-2 text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded">{{ m.upiId }}</span>
+              {% else %}
+              <span class="ml-2 text-xs text-amber-600">No UPI ID</span>
+              {% endif %}
+            </div>
+            <form action="/members/{{ m.id }}/delete" method="post">
+              <button type="submit" title="Remove member"
+                class="text-xs text-slate-400 hover:text-rose-600 px-2 py-1 rounded transition cursor-pointer">
+                Remove
+              </button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="mt-3 text-xs text-slate-400">No members yet. Add at least 2 friends to start splitting.</p>
+        {% endif %}
+      </section>
+
+      <!-- Settlements -->
+      <section class="md:col-span-7 bento-card">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Settlements</h2>
+            <p class="text-xs text-slate-500">Who pays whom</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">
+            {{ settlements|length }} payment{{ '' if settlements|length == 1 else 's' }}
+          </span>
+        </div>
+
+        {% if settlements %}
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+          {% for s in settlements %}
+          <div class="rounded-xl border border-slate-200 p-4 bg-slate-50/70 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-semibold text-slate-900">
+                  {{ s.fromMember.name }} <span class="text-slate-400 mx-1">→</span> {{ s.toMember.name }}
+                </div>
+                <span class="text-base font-bold text-indigo-700">{{ s.formatted }}</span>
+              </div>
+              {% if s.toMember.upiId %}
+              <p class="text-xs text-slate-500 mt-0.5">UPI: {{ s.toMember.upiId }}</p>
+              {% else %}
+              <p class="text-xs text-amber-600 mt-0.5">Add {{ s.toMember.name }}'s UPI ID to enable QR</p>
+              {% endif %}
+            </div>
+
+            {% if s.qrDataUri %}
+            <div class="flex justify-center bg-white p-2.5 rounded-lg border border-slate-200">
+              <img src="{{ s.qrDataUri }}" alt="UPI QR for {{ s.toMember.name }}" class="w-36 h-36 object-contain" />
+            </div>
+            {% endif %}
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              {% if s.upiLink %}
+              <a href="{{ s.upiLink }}"
+                class="flex-1 text-center px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium transition">
+                Pay via UPI
+              </a>
+              <button type="button" data-upi="{{ s.upiLink }}"
+                class="copy-upi-btn px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-medium transition cursor-pointer">
+                Copy Link
+              </button>
+              {% endif %}
+
+              <form action="/settle" method="post" class="inline">
+                <input type="hidden" name="from_id" value="{{ s.fromMember.id }}" />
+                <input type="hidden" name="to_id" value="{{ s.toMember.id }}" />
+                <input type="hidden" name="amount_paise" value="{{ s.amountPaise }}" />
+                <button type="submit"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition cursor-pointer">
+                  Mark Settled
+                </button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="py-10 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+          {% if members %}
+          All settled up! Everyone's net balance is ₹0.00.
+          {% else %}
+          No settlements yet. Load the sample trip or add expenses to calculate settlements.
+          {% endif %}
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- Add Expense -->
+      <section class="md:col-span-5 bento-card">
+        <h2 class="text-base font-semibold text-slate-900 mb-3">Add Expense</h2>
+
+        {% if members|length >= 1 %}
+        <form action="/expenses" method="post" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Description</label>
+            <input type="text" name="description" required placeholder="e.g. Hostel Mess / Cab / Dinner"
+              class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Amount (₹)</label>
+              <input id="expense-amount" type="number" name="amount" step="0.01" min="0.01" required placeholder="100.00"
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Paid By</label>
+              <select name="paid_by" required
+                class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                {% for m in members %}
+                <option value="{{ m.id }}">{{ m.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-medium text-slate-600">Split Type</label>
+              <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs">
+                <button type="button" id="btn-mode-equal"
+                  class="px-2.5 py-1 rounded-md font-medium bg-white text-slate-900 shadow-sm transition cursor-pointer">
+                  Equal
+                </button>
+                <button type="button" id="btn-mode-manual"
+                  class="px-2.5 py-1 rounded-md font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                  Manual (₹)
+                </button>
+              </div>
+            </div>
+            <input type="hidden" name="split_mode" id="split-mode-input" value="equal" />
+
+            <div id="equal-split-panel">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs text-slate-500">Split Among</span>
+                <div class="flex gap-2 text-xs">
+                  <button type="button" id="btn-split-all" class="text-indigo-600 hover:underline cursor-pointer">All</button>
+                  <button type="button" id="btn-split-none" class="text-slate-400 hover:underline cursor-pointer">None</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                {% for m in members %}
+                <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-sm cursor-pointer">
+                  <input type="checkbox" name="split_among" value="{{ m.id }}" checked
+                    class="split-checkbox rounded text-indigo-600 focus:ring-indigo-500" />
+                  <span class="truncate">{{ m.name }}</span>
+                </label>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div id="manual-split-panel" class="hidden space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-500">Enter exact ₹ share per person</span>
+                <span id="manual-remaining-badge" class="font-medium text-slate-500">Enter total amount</span>
+              </div>
+              <div class="space-y-1.5">
+                {% for m in members %}
+                <div class="flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50/50">
+                  <span class="text-sm text-slate-800 truncate">{{ m.name }}</span>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <span class="text-xs text-slate-400">₹</span>
+                    <input type="number" name="custom_share_{{ m.id }}" step="0.01" min="0" placeholder="0.00"
+                      class="manual-share-input w-24 px-2 py-1 rounded border border-slate-300 bg-white text-sm text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+            Log Expense
+          </button>
+        </form>
+        {% else %}
+        <p class="text-xs text-slate-400">Add members first to log an expense.</p>
+        {% endif %}
+      </section>
+
+      <!-- Spending Breakdown -->
+      <section class="md:col-span-7 bento-card flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Spending Breakdown</h2>
+            <p class="text-xs text-slate-500">Share of total trip spend ({{ totalSpendFormatted }})</p>
+          </div>
+        </div>
+        {% if expenseCount > 0 %}
+        <div class="max-w-sm mx-auto w-full h-64 my-auto">
+          <canvas id="spending-chart"
+            data-labels='{{ chartLabels | tojson }}'
+            data-values='{{ chartValuesPaise | tojson }}'></canvas>
+        </div>
+        {% else %}
+        <div class="py-12 text-center text-sm text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200 my-auto">
+          Add an expense to see the spending breakdown chart.
+        </div>
+        {% endif %}
+      </section>
+
+      <!-- Expense & Settlement Log -->
+      <section class="md:col-span-12 bento-card">
+        <h2 class="text-base font-semibold text-slate-900 mb-3">Expense &amp; Settlement Log</h2>
+
+        {% if expenses %}
+        <ul class="divide-y divide-slate-100">
+          {% for e in expenses %}
+          <li class="py-3 flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-medium text-slate-900">{{ e.description }}</span>
+                {% if e.isSettlement %}
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  Settlement
+                </span>
+                {% elif e.isManual %}
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                  Manual
+                </span>
+                {% endif %}
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                Paid by <strong class="text-slate-700">{{ e.paidByName }}</strong>
+                {% if e.isManual %}
+                · {{ e.manualBreakdown|join(' · ') }}
+                {% else %}
+                · Split among {{ e.splitNames|join(', ') }}
+                {% endif %}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-3 shrink-0">
+              <span class="text-sm font-semibold text-slate-900">{{ e.formatted }}</span>
+              <form action="/expenses/{{ e.id }}/delete" method="post">
+                <button type="submit" title="Delete entry"
+                  class="text-xs text-slate-400 hover:text-rose-600 px-1.5 py-1 rounded transition cursor-pointer">
+                  Delete
+                </button>
+              </form>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}
+        <p class="text-xs text-slate-400">No expenses logged yet.</p>
+        {% endif %}
+      </section>
+
+    </div>
+  </div>
+
+  <script src="/frontend/app.js"></script>
+</body>
+</html>

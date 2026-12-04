@@ -44,8 +44,10 @@ python3 -m unittest test_splitter.py -v
 ```text
 ├── main.py             # FastAPI routes and form handlers
 ├── splitter.py         # Paise math, settleDebts(), UPI/QR helpers, JSON storage
-├── templates/
-│   └── index.html      # Single-page UI
+├── frontend/
+│   ├── index.html      # Single-page UI
+│   ├── styles.css      # Custom styles
+│   └── app.js          # Client-side interactions and chart
 ├── test_splitter.py    # Unit tests
 └── requirements.txt    # Python dependencies
 ```

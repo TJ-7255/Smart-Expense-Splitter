@@ -6,6 +6,7 @@ from urllib.parse import quote
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from splitter import (
@@ -20,7 +21,9 @@ from splitter import (
 )
 
 app = FastAPI(title="Smart Expense Splitter")
-templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+FRONTEND_DIR = Path(__file__).parent / "frontend"
+app.mount("/frontend", StaticFiles(directory=str(FRONTEND_DIR)), name="frontend")
+templates = Jinja2Templates(directory=str(FRONTEND_DIR))
 
 
 def go_home(error: str = None) -> RedirectResponse:
