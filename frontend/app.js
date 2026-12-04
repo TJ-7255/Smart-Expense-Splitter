@@ -24,12 +24,9 @@ function setSplitMode(mode) {
   }
 }
 
-function updateManualRemaining() {
-  const badge = document.getElementById('manual-remaining-badge');
+function getManualSplitState() {
   const amountInput = document.getElementById('expense-amount');
-  if (!badge || !amountInput) return;
-
-  const totalVal = parseFloat(amountInput.value || '0');
+  const totalVal = parseFloat(amountInput?.value || '0');
   const totalPaise = Number.isFinite(totalVal) ? Math.round(totalVal * 100) : 0;
 
   let assignedPaise = 0;
@@ -38,13 +35,21 @@ function updateManualRemaining() {
     if (Number.isFinite(v) && v > 0) assignedPaise += Math.round(v * 100);
   });
 
+  return { totalPaise, assignedPaise, diff: totalPaise - assignedPaise };
+}
+
+function updateManualRemaining() {
+  const badge = document.getElementById('manual-remaining-badge');
+  if (!badge) return;
+
+  const { totalPaise, diff } = getManualSplitState();
+
   if (totalPaise <= 0) {
     badge.textContent = 'Enter total amount';
     badge.className = 'font-medium text-slate-500';
     return;
   }
 
-  const diff = totalPaise - assignedPaise;
   const fmt = (p) => `₹${Math.floor(Math.abs(p) / 100)}.${String(Math.abs(p) % 100).padStart(2, '0')}`;
   if (diff === 0) {
     badge.textContent = 'Matched ✓';
@@ -86,7 +91,7 @@ function initSpendingChart() {
       cutout: '62%',
       plugins: {
         legend: {
-          position: 'right',
+          position: window.innerWidth < 640 ? 'bottom' : 'right',
           labels: { boxWidth: 12, padding: 12, font: { size: 12 } },
         },
         tooltip: {
@@ -125,10 +130,19 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('.split-checkbox').forEach((cb) => { cb.checked = false; });
   });
 
-  // Live manual split validation
+  // Live manual split validation & submit guard
   document.getElementById('expense-amount')?.addEventListener('input', updateManualRemaining);
   document.querySelectorAll('.manual-share-input').forEach((inp) => {
     inp.addEventListener('input', updateManualRemaining);
+  });
+  document.getElementById('expense-form')?.addEventListener('submit', (e) => {
+    if (document.getElementById('split-mode-input')?.value !== 'manual') return;
+    const { totalPaise, diff } = getManualSplitState();
+    if (totalPaise <= 0 || diff !== 0) {
+      e.preventDefault();
+      updateManualRemaining();
+      document.querySelector('.manual-share-input')?.focus();
+    }
   });
 
   // Copy UPI link buttons

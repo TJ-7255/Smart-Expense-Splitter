@@ -10,7 +10,12 @@ from splitter import (
     settleDebts,
 )
 
-MEMBERS = [{"id": "a", "name": "Aarav"}, {"id": "b", "name": "Diya"}, {"id": "c", "name": "Kabir"}]
+MEMBERS = [
+    {"id": "a", "name": "Tushar"},
+    {"id": "b", "name": "Udit"},
+    {"id": "c", "name": "Sujal"},
+    {"id": "d", "name": "Kamal"},
+]
 
 
 class TestSplitter(unittest.TestCase):
@@ -32,7 +37,7 @@ class TestSplitter(unittest.TestCase):
         expenses = [{"paidBy": "a", "amountPaise": 10000, "splitAmong": ["a", "b", "c"]}]
         balances, settlements = settleDebts(MEMBERS, expenses)
 
-        self.assertEqual(balances, {"a": 6666, "b": -3333, "c": -3333})
+        self.assertEqual(balances, {"a": 6666, "b": -3333, "c": -3333, "d": 0})
         self.assertEqual(sum(balances.values()), 0)
         self.assertEqual(sum(s["amountPaise"] for s in settlements), 6666)
 
@@ -40,7 +45,7 @@ class TestSplitter(unittest.TestCase):
         expenses = [{"paidBy": "a", "amountPaise": 10000, "customSharesPaise": {"a": 2000, "b": 5000, "c": 3000}}]
         balances, settlements = settleDebts(MEMBERS, expenses)
 
-        self.assertEqual(balances, {"a": 8000, "b": -5000, "c": -3000})
+        self.assertEqual(balances, {"a": 8000, "b": -5000, "c": -3000, "d": 0})
         self.assertEqual(sum(s["amountPaise"] for s in settlements), 8000)
 
     def test_sample_trip_settles_to_zero(self):
@@ -55,8 +60,8 @@ class TestSplitter(unittest.TestCase):
         self.assertTrue(all(v == 0 for v in balances.values()))
 
     def test_upi_link(self):
-        link = build_upi_link("Aarav", "aarav@okaxis", 3334, note="Chai")
-        self.assertIn("pa=aarav@okaxis", link)
+        link = build_upi_link("Tushar", "tushar@okaxis", 3334, note="Chai")
+        self.assertIn("pa=tushar@okaxis", link)
         self.assertIn("am=33.34", link)
         self.assertIn("cu=INR", link)
 
