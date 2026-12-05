@@ -136,10 +136,10 @@ def get_sample_trip() -> dict:
     """Sample trip preset with 4 friends and 4 expenses."""
     return {
         "members": [
-            {"id": "m1", "name": "Tushar", "upiId": "tushar@okaxis"},
-            {"id": "m2", "name": "Udit", "upiId": "udit@okicici"},
-            {"id": "m3", "name": "Sujal", "upiId": "sujal@ybl"},
-            {"id": "m4", "name": "Kamal", "upiId": "kamal@paytm"},
+            {"id": "m1", "name": "Tushar", "upiId": "tushar7255@ibl"},
+            {"id": "m2", "name": "Udit", "upiId": "bishtudit-1@okaxis"},
+            {"id": "m3", "name": "Sujal", "upiId": "sujaleither@oksbi"},
+            {"id": "m4", "name": "Kamal", "upiId": "kamaljoshi13524-1@okicici"},
         ],
         "expenses": [
             {"id": "e1", "description": "Canteen Chai & Samosa", "amountPaise": 10000, "paidBy": "m1", "splitAmong": ["m1", "m2", "m3"], "isSettlement": False},
