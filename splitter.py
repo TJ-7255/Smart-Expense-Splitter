@@ -137,7 +137,7 @@ def get_sample_trip() -> dict:
     return {
         "members": [
             {"id": "m1", "name": "Tushar", "upiId": "tushar7255@ibl"},
-            {"id": "m2", "name": "Udit", "upiId": "bishtudit-1@okaxis"},
+            {"id": "m2", "name": "Udit", "upiId": "bishtudit19-1@okaxis"},
             {"id": "m3", "name": "Sujal", "upiId": "sujaleither@oksbi"},
             {"id": "m4", "name": "Kamal", "upiId": "kamaljoshi13524-1@okicici"},
         ],
